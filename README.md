@@ -85,6 +85,8 @@ Every panel user is an admin by default. Define the `licensekit.admin` and `lice
 | **Laravel** | 12, 13 |
 | **Filament** | 4.13.3+ or 5.8.3+ |
 
+Use the latest Filament patch release. Older supported versions have known security issues.
+
 ## 📚 Guides
 
 - [Getting started](https://github.com/Krixx1337/filament-licensekit/blob/main/docs/getting-started.md)
