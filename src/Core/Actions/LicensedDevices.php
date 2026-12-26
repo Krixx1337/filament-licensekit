@@ -132,7 +132,7 @@ class LicensedDevices
             if (! $this->matcher->matches($access->product, $license->device, $device)) {
                 throw new LicensingException('device_mismatch');
             }
-        } elseif ($bind && $license !== null) {
+        } elseif ($bind) {
             $license->update(['device' => $device, 'device_bound_at' => now()]);
             $this->audit->record('user:'.$access->user->getKey(), 'device_locked', $license, ['before' => ['device' => null],
                 'after' => ['device' => $device, 'performed_by' => 'customer'], 'note' => null]);

@@ -37,10 +37,12 @@ jobs:
             laravel: '12.*'
             testbench: '10.*'
             filament: '5.8.3'
+            allow-advisories: true
           - php: '8.3'
             laravel: '13.*'
             testbench: '11.*'
             filament: '5.8.3'
+            allow-advisories: true
           - php: '8.3'
             laravel: '12.*'
             testbench: '10.*'
@@ -53,10 +55,12 @@ jobs:
             laravel: '12.*'
             testbench: '10.*'
             filament: '4.13.3'
+            allow-advisories: true
           - php: '8.3'
             laravel: '13.*'
             testbench: '11.*'
             filament: '4.13.3'
+            allow-advisories: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -67,6 +71,11 @@ jobs:
           extensions: intl, mbstring, pdo_sqlite, sodium, zip
           tools: composer:v2
           coverage: none
+      # These jobs test the oldest supported Filament, which Composer blocks once it has an advisory.
+      # The minimum-runtime job keeps the block on.
+      - name: Allow versions with security advisories
+        if: matrix.allow-advisories
+        run: composer config policy.advisories.block false
       - name: Resolve dependencies
         run: |
           composer require "filament/filament:${{ matrix.filament }}" --no-update --no-interaction
