@@ -13,7 +13,6 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\Widget;
 use LicenseKit\Core\Models\Batch;
-use LicenseKit\Core\Models\LoaderSession;
 use LicenseKit\Core\Models\Product;
 use LicenseKit\Filament\AdminAccess;
 use LicenseKit\Filament\Pages\ConnectYourApp;
@@ -43,12 +42,15 @@ class GetStarted extends Widget implements HasActions, HasSchemas
     /** @return list<array{done: bool, heading: string, description: string, button: string, url: string}> */
     public static function steps(): array
     {
+        // With the default API off, the app speaks its own protocol, which may never report a login to LicenseKit.
+        $connected = config('licensekit.client_enabled') !== true || Product::appLoginSeen();
+
         return [
             ['done' => Product::exists(), 'heading' => '1. Create a product', 'description' => 'Name what you sell and choose how long each plan lasts.',
                 'button' => 'Create product', 'url' => ProductResource::getUrl()],
             ['done' => Batch::exists(), 'heading' => '2. Generate keys', 'description' => 'Make keys to sell or give away. Customers redeem them on your website or in your app.',
                 'button' => 'Generate keys', 'url' => LicenseKeyResource::getUrl()],
-            ['done' => LoaderSession::exists(), 'heading' => '3. Connect your app', 'description' => 'Copy the public key and example code into your app.'
+            ['done' => $connected, 'heading' => '3. Connect your app', 'description' => 'Copy the public key and example code into your app.'
                 .' This step completes after the first login from your app.',
                 'button' => 'Connect your app', 'url' => ConnectYourApp::getUrl()],
         ];

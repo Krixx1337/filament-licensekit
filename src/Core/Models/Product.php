@@ -61,6 +61,17 @@ class Product extends Model
             && $this->free_from->lessThanOrEqualTo(now()) && $this->free_until->isFuture();
     }
 
+    /**
+     * Whether an app has ever signed a customer in, for one product or any.
+     * Sessions get deleted and custom protocols have none, so PC lock dates count too.
+     */
+    public static function appLoginSeen(?int $productId = null): bool
+    {
+        return LoaderSession::query()->when($productId !== null, fn ($query) => $query->where('product_id', $productId))->exists()
+            || License::query()->when($productId !== null, fn ($query) => $query->where('product_id', $productId))
+                ->where(fn ($query) => $query->whereNotNull('device_bound_at')->orWhereNotNull('device_reset_at'))->exists();
+    }
+
     /** @return HasMany<License, $this> */
     public function licenses(): HasMany
     {

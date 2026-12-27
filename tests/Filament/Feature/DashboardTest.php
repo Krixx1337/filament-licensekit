@@ -1,11 +1,13 @@
 <?php
 
 use LicenseKit\Core\Actions\Keys;
+use LicenseKit\Core\Actions\LicensedDevices;
 use LicenseKit\Core\Data\IssueContext;
 use LicenseKit\Core\Models\License;
 use LicenseKit\Core\Models\LicenseKey;
 use LicenseKit\Core\Models\LicensePlan;
 use LicenseKit\Core\Models\LoaderSession;
+use LicenseKit\Core\Models\Product;
 use LicenseKit\Filament\Widgets\GetStarted;
 use LicenseKit\Filament\Widgets\LicensesByStatusChart;
 use LicenseKit\Filament\Widgets\LicenseStats;
@@ -64,6 +66,34 @@ test('get started hides once a product, keys and an app login exist', function (
         'user_fingerprint' => str_repeat('b', 64), 'expires_at' => now()->addMinutes(15), 'last_seen_at' => now()]);
 
     expect(GetStarted::canView())->toBeFalse();
+});
+
+test('get started stays hidden for custom protocols and after a PC reset', function () {
+    $admin = adminUser();
+    $key = LicenseKey::factory()->create();
+    $product = $key->batch->plan->product;
+    $customer = User::factory()->create();
+    License::factory()->create(['user_id' => $customer->id, 'product_id' => $product->id]);
+    expect(GetStarted::canView())->toBeTrue();
+
+    app(LicensedDevices::class)->bind($customer, $product, 'pc');
+    expect(LoaderSession::exists())->toBeFalse()->and(GetStarted::canView())->toBeFalse();
+
+    app(LicensedDevices::class)->adminReset($customer, $product, $admin);
+    expect(GetStarted::canView())->toBeFalse()
+        ->and(Product::appLoginSeen($product->id))->toBeTrue()
+        ->and(Product::appLoginSeen(Product::factory()->create()->id))->toBeFalse();
+});
+
+test('get started does not wait for an app login when the default API is off', function () {
+    adminUser();
+    config(['licensekit.client_enabled' => false]);
+    expect(GetStarted::canView())->toBeTrue();
+    LicenseKey::factory()->create();
+
+    expect(GetStarted::canView())->toBeFalse();
+    config(['licensekit.client_enabled' => true]);
+    expect(GetStarted::canView())->toBeTrue();
 });
 
 test('recent activity shows the latest changes', function () {
