@@ -1,12 +1,14 @@
 <?php
 
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use LicenseKit\Core\Models\Batch;
 use LicenseKit\Core\Models\License;
 use LicenseKit\Core\Models\LicenseKey;
 use LicenseKit\Core\Models\LicensePlan;
 use LicenseKit\Core\Models\Product;
+use LicenseKit\Filament\AdminAccess;
 use LicenseKit\Filament\Pages\Dashboard;
 use LicenseKit\Filament\Resources\Batches\Pages\ManageBatches;
 use LicenseKit\Filament\Resources\LicenseKeys\Pages\ManageLicenseKeys;
@@ -81,4 +83,38 @@ test('without the product gate every admin sees every product', function () {
 
     Livewire::test(ListProducts::class)->assertCanSeeTableRecords([$this->own->product, $this->other->product]);
     $this->get('/admin/licensekit/connections')->assertOk();
+});
+
+test('product checks do not repeat for every listed license', function () {
+    productAdmin($this->own->product);
+    foreach (range(1, 10) as $ignored) {
+        License::factory()->create(['product_id' => $this->own->product_id, 'user_id' => User::factory()->create()->id]);
+    }
+    $queries = [];
+    DB::listen(function ($query) use (&$queries): void {
+        $queries[] = $query->sql;
+    });
+
+    $this->get('/admin/licensekit/licenses')->assertOk();
+
+    expect(array_keys($queries, 'select * from "licensekit_products"', true))->toHaveCount(1)
+        ->and(array_filter($queries, fn (string $sql): bool => str_contains($sql, 'where "device_lock"') || str_contains($sql, 'and "device_lock"')))->toHaveCount(1);
+});
+
+test('product limits are never shared between staff or requests', function () {
+    $limited = productAdmin($this->own->product);
+    $unlimited = User::factory()->create();
+    $own = $this->own->product;
+    $limitedIds = [$limited->id];
+    Gate::define('licensekit.product', function ($actor, Product $candidate) use ($own, &$limitedIds): bool {
+        return ! in_array($actor->id, $limitedIds, true) || $candidate->is($own);
+    });
+
+    expect(AdminAccess::productIds())->toBe([$own->id]);
+    $this->actingAs($unlimited, 'staff');
+    expect(AdminAccess::productIds())->toBeNull();
+    $this->get('/admin/licensekit/connections')->assertOk();
+
+    $limitedIds[] = $unlimited->id;
+    $this->get('/admin/licensekit/connections')->assertForbidden();
 });

@@ -28,6 +28,8 @@ class LicensesTable
 {
     public static function configure(Table $table): Table
     {
+        $usesDeviceLock = null; // Asked again for every row.
+
         return $table
             ->columns([
                 TextColumn::make('user.'.config('licensekit.user_label'))->label('Customer')->placeholder('Deleted user')->weight(FontWeight::Medium)
@@ -47,7 +49,9 @@ class LicensesTable
                         $record->device === null => 'Not locked to a PC yet',
                         default => 'Locked to a PC since '.TimeLeft::date($record->device_bound_at),
                     })
-                    ->visible(fn (): bool => AdminAccess::scope(Product::query(), 'id')->where('device_lock', true)->exists())->visibleFrom('md'),
+                    ->visible(function () use (&$usesDeviceLock): bool {
+                        return $usesDeviceLock ??= AdminAccess::scope(Product::query(), 'id')->where('device_lock', true)->exists();
+                    })->visibleFrom('md'),
                 TextColumn::make('keys_count')->label('Keys redeemed')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')->label('First seen')->since()->dateTimeTooltip(timezone: config('app.timezone'))
                     ->toggleable(isToggledHiddenByDefault: true),
