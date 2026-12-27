@@ -5,6 +5,7 @@
 - Generate keys takes an optional custom length in days that overrides the plan, for example 1-day giveaway keys. Batch, key and reseller lists show the length next to the plan name when it differs.
 - Give license now always asks for a plan; the custom length overrides it.
 - With the `licensekit.product` gate defined, admin pages check it once per product and request instead of for every action on every table row. The Licenses table also checks for PC locks once instead of per row.
+- Fixed the dashboard's Get started checklist staying or coming back after an app had logged in. Licenses locked to a PC now count as an app login, so cleared sessions no longer bring it back, and with `client_enabled=false` it no longer waits for one. First app login on Connect your app also counts PC locks.
 
 ## 0.1.2 - 2026-10-29
 

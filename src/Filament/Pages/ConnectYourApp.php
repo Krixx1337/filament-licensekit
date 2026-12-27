@@ -27,7 +27,6 @@ use Illuminate\Support\Js;
 use LicenseKit\Core\Actions\ResponseSigning;
 use LicenseKit\Core\Actions\SignInCheck;
 use LicenseKit\Core\Exceptions\LicensingException;
-use LicenseKit\Core\Models\LoaderSession;
 use LicenseKit\Core\Models\Product;
 use LicenseKit\Core\Users\ConfiguredUserModel;
 use LicenseKit\Filament\Actions\LicensingActions;
@@ -126,7 +125,7 @@ class ConnectYourApp extends LicenseKitPage
             Flex::make([
                 $this->status('Default API (example)', config('licensekit.client_enabled') === true, 'On', 'Off'),
                 $this->status('Signing key', $publicKey !== null, 'Ready', 'Missing: run php artisan licensekit:install'),
-                $this->status('First app login', LoaderSession::where('product_id', $product->id)->exists(), 'Seen', 'Not yet'),
+                $this->status('First app login', Product::appLoginSeen($product->id), 'Seen', 'Not yet'),
             ])->from('md'),
             Section::make('1. Copy your public key')->icon(Heroicon::OutlinedKey)
                 ->description('Paste it into your app. It proves that answers really come from your server.')
