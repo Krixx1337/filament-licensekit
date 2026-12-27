@@ -69,6 +69,19 @@ class AdminAccess
         if (! Gate::has(self::PRODUCT)) {
             return null;
         }
+        // Tables ask for every action on every row, so keep the answer for this request and user only.
+        $answers = request()->attributes;
+        $key = self::PRODUCT.'|'.$user::class.'|'.$user->getKey();
+        if (! $answers->has($key)) {
+            $answers->set($key, self::resolveProductIds($user));
+        }
+
+        return $answers->get($key);
+    }
+
+    /** @return list<int>|null */
+    private static function resolveProductIds(Model $user): ?array
+    {
         $products = Product::query()->get();
         $allowed = $products->filter(fn (Product $product): bool => Gate::forUser($user)->allows(self::PRODUCT, $product));
 
